@@ -23,6 +23,7 @@ import Login from "./pages/Login";
 // Auth Guard
 import { ProtectedRoute } from "./hooks/ProtectedRoute";
 import SupportTickets from "./pages/SuportTicket";
+import Withdrawals from "./pages/Withdrawals";
 
 const queryClient = new QueryClient();
 
@@ -50,6 +51,7 @@ const App = () => (
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/support" element={<SupportTickets />} />
+            <Route path="/withdrawals" element={<Withdrawals />} />
           </Route>
 
           {/* Fallback Route: 404 Page */}

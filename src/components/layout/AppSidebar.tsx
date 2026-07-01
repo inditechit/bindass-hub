@@ -13,6 +13,7 @@ import {
   LogOut,
   HelpCircle,
   IndianRupee,
+  ArrowDownToLine,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ const navItems = [
   { label: "Chat & Call Logs", icon: MessageSquare, path: "/logs" },
   { label: "Audio Verification", icon: Mic, path: "/audio-verification" },
   { label: "Recharge Tracking", icon: CreditCard, path: "/recharges" },
+  { label: "Withdrawals", icon: ArrowDownToLine, path: "/withdrawals" },
   { label: "Support Tickets", icon: HelpCircle, path: "/support" },
   { label: "Leaderboard", icon: TrendingUp, path: "/leaderboard" },
   { label: "Coin Management", icon: IndianRupee, path: "/coins" },
