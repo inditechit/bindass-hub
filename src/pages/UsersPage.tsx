@@ -2,7 +2,6 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { Users as UsersIcon, Star, IndianRupee, Eye, Trash2, X, CheckCircle, Shield, CreditCard, Save, UserPlus, Camera, Loader2 } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatCard from "@/components/shared/StatCard";
-import StatusBadge from "@/components/shared/StatusBadge";
 
 interface Astrologer {
   id: number;
