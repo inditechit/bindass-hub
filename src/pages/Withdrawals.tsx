@@ -11,7 +11,7 @@ import StatCard from "@/components/shared/StatCard";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-const API = "https://astroapi.inditechit.com/api";
+const API = `${(import.meta as any).env?.VITE_API_BASE || "https://astroapi.inditechit.com"}/api`;
 
 type WithdrawStatus = "pending" | "approved" | "rejected" | "paid";
 

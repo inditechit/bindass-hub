@@ -292,7 +292,7 @@ const PerformersPage = () => {
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Performer</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Agency Name</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Chat / Call (per min)</th>
-                  <th className="py-4 px-2 font-bold uppercase text-[10px]">Comm. (%)</th>
+                  <th className="py-4 px-2 font-bold uppercase text-[10px]">User % / Admin %</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Status</th>
                   <th className="py-4 px-2 text-right font-bold uppercase text-[10px]">Action</th>
                 </tr>
@@ -314,7 +314,12 @@ const PerformersPage = () => {
                       <span className="text-accent font-bold">₹{p.call_price_m || 0}</span>
                     </td>
                     <td className="py-4 px-2">
-                      <span className="bg-muted px-2 py-1 rounded-lg text-[10px] font-bold border border-border/50">{p.chat_commission || 0}% | {p.call_commission || 0}%</span>
+                      <span className="bg-muted px-2 py-1 rounded-lg text-[10px] font-bold border border-border/50">
+                        Chat {p.chat_commission || 40}% · Call {p.call_commission || 40}%
+                      </span>
+                      <p className="text-[9px] text-muted-foreground mt-1">
+                        Admin {Math.max(0, 100 - (parseFloat(String(p.chat_commission)) || 40))}% / {Math.max(0, 100 - (parseFloat(String(p.call_commission)) || 40))}%
+                      </p>
                     </td>
                     <td className="py-4 px-2">
                       <button
@@ -439,14 +444,29 @@ const PerformersPage = () => {
               )}
 
               {activeTab === 2 && (
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Chat Price (₹/m)</label>
-                    <input type="number" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.chat_price_m || ''} onChange={e => setEditAstro({...editAstro, chat_price_m: e.target.value})} />
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Chat Price (₹/m)</label>
+                      <input type="number" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.chat_price_m || ''} onChange={e => setEditAstro({...editAstro, chat_price_m: e.target.value})} />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Call Price (₹/m)</label>
+                      <input type="number" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.call_price_m || ''} onChange={e => setEditAstro({...editAstro, call_price_m: e.target.value})} />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Chat — Performer %</label>
+                      <input type="number" min={0} max={100} className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.chat_commission || ''} onChange={e => setEditAstro({...editAstro, chat_commission: e.target.value})} />
+                      <p className="text-[10px] text-muted-foreground px-1">Admin gets {Math.max(0, 100 - (parseFloat(String(editAstro.chat_commission)) || 0))}%</p>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Call — Performer %</label>
+                      <input type="number" min={0} max={100} className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.call_commission || ''} onChange={e => setEditAstro({...editAstro, call_commission: e.target.value})} />
+                      <p className="text-[10px] text-muted-foreground px-1">Admin gets {Math.max(0, 100 - (parseFloat(String(editAstro.call_commission)) || 0))}%</p>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Chat Comm (%)</label>
-                    <input type="number" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.chat_commission || ''} onChange={e => setEditAstro({...editAstro, chat_commission: e.target.value})} />
+                  <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-xs text-muted-foreground">
+                    Live billing uses these % on every minute. Example at chat ₹{editAstro.chat_price_m || 0}/m with {editAstro.chat_commission || 0}% performer → performer ₹{(((parseFloat(String(editAstro.chat_price_m)) || 0) * (parseFloat(String(editAstro.chat_commission)) || 0)) / 100).toFixed(2)}, admin ₹{(((parseFloat(String(editAstro.chat_price_m)) || 0) * (100 - (parseFloat(String(editAstro.chat_commission)) || 0))) / 100).toFixed(2)}.
                   </div>
                 </div>
               )}

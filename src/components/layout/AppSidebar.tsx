@@ -14,6 +14,8 @@ import {
   HelpCircle,
   IndianRupee,
   ArrowDownToLine,
+  Percent,
+  Gift,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +28,8 @@ const navItems = [
   { label: "Audio Verification", icon: Mic, path: "/audio-verification" },
   { label: "Recharge Tracking", icon: CreditCard, path: "/recharges" },
   { label: "Withdrawals", icon: ArrowDownToLine, path: "/withdrawals" },
+  { label: "Referrals", icon: Gift, path: "/affiliates" },
+  { label: "Commission Split", icon: Percent, path: "/commission" },
   { label: "Support Tickets", icon: HelpCircle, path: "/support" },
   { label: "Leaderboard", icon: TrendingUp, path: "/leaderboard" },
   { label: "Coin Management", icon: IndianRupee, path: "/coins" },
