@@ -16,6 +16,7 @@ import {
   ArrowDownToLine,
   Percent,
   Gift,
+  Image,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,7 @@ const navItems = [
   { label: "Recharge Tracking", icon: CreditCard, path: "/recharges" },
   { label: "Withdrawals", icon: ArrowDownToLine, path: "/withdrawals" },
   { label: "Referrals", icon: Gift, path: "/affiliates" },
+  { label: "App Banners", icon: Image, path: "/banners" },
   { label: "Commission Split", icon: Percent, path: "/commission" },
   { label: "Support Tickets", icon: HelpCircle, path: "/support" },
   { label: "Leaderboard", icon: TrendingUp, path: "/leaderboard" },

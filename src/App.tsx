@@ -25,6 +25,7 @@ import { ProtectedRoute } from "./hooks/ProtectedRoute";
 import SupportTickets from "./pages/SuportTicket";
 import Withdrawals from "./pages/Withdrawals";
 import Affiliates from "./pages/Affiliates";
+import Banners from "./pages/Banners";
 
 const queryClient = new QueryClient();
 
@@ -54,6 +55,7 @@ const App = () => (
             <Route path="/support" element={<SupportTickets />} />
             <Route path="/withdrawals" element={<Withdrawals />} />
             <Route path="/affiliates" element={<Affiliates />} />
+            <Route path="/banners" element={<Banners />} />
           </Route>
 
           {/* Fallback Route: 404 Page */}
