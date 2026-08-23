@@ -93,9 +93,9 @@ const Withdrawals = () => {
   };
 
   const pendingCount = rows.filter((r) => r.status === "pending").length;
-  const pendingCoins = rows
+  const pendingAmount = rows
     .filter((r) => r.status === "pending")
-    .reduce((s, r) => s + r.amount_coins, 0);
+    .reduce((s, r) => s + (r.amount_balance || r.amount_coins), 0);
 
   return (
     <DashboardLayout>
@@ -134,8 +134,8 @@ const Withdrawals = () => {
             glow="gold"
           />
           <StatCard
-            title="Pending coins"
-            value={pendingCoins.toLocaleString()}
+            title="Pending amount"
+            value={`₹${pendingAmount.toLocaleString()}`}
             icon={CheckCircle2}
             glow="green"
           />
@@ -153,8 +153,7 @@ const Withdrawals = () => {
                 <thead>
                   <tr className="border-b border-border text-muted-foreground text-left">
                     <th className="py-3 px-2">Astrologer</th>
-                    <th className="py-3 px-2 text-right">Coins</th>
-                    <th className="py-3 px-2 text-right">₹ Value</th>
+                    <th className="py-3 px-2 text-right">Amount (₹)</th>
                     <th className="py-3 px-2">Status</th>
                     <th className="py-3 px-2">Date</th>
                     <th className="py-3 px-2 text-right">Actions</th>
@@ -173,11 +172,8 @@ const Withdrawals = () => {
                             #{r.id} · wallet {r.wallet_user_id}
                           </p>
                         </td>
-                        <td className="py-3 px-2 text-right font-bold">
-                          {r.amount_coins.toLocaleString()}
-                        </td>
-                        <td className="py-3 px-2 text-right text-accent font-semibold">
-                          ₹{r.amount_balance.toFixed(2)}
+                        <td className="py-3 px-2 text-right font-bold text-accent">
+                          ₹{(r.amount_balance || r.amount_coins).toLocaleString()}
                         </td>
                         <td className="py-3 px-2">
                           <span
