@@ -30,6 +30,16 @@ interface Astrologer {
   bank_account_number?: string;
   ifscCode?: string;
   panCardNo?: string;
+  bankAccountName?: string;
+  accountType?: string;
+  aadharCardNumber?: string;
+  bank_proof?: string;
+  paytm?: string;
+  google_pay?: string;
+  phone_pay?: string;
+  upi_id?: string;
+  current_status_call?: string;
+  live_status?: string;
   [key: string]: any; 
 }
 
@@ -240,6 +250,40 @@ const PerformersPage = () => {
     }
   };
 
+  const openEditPerformer = async (performer: Astrologer) => {
+    try {
+      const res = await fetch(`https://astroapi.inditechit.com/api/get_single_astrologer/${performer.id}`);
+      const json = await res.json();
+      if (json.status === 200 && json.data) {
+        setEditAstro({ ...performer, ...json.data });
+      } else {
+        setEditAstro(performer);
+      }
+    } catch {
+      setEditAstro(performer);
+    }
+    setActiveTab(1);
+  };
+
+  const liveStatusLabel = (p: Astrologer) => {
+    const call = String(p.current_status_call || "").toLowerCase();
+    const chat = String(p.current_status || "").toLowerCase();
+    if (call === "online" || chat === "online" || String(p.live_status || "").toLowerCase() === "live") {
+      return "Online";
+    }
+    if (call === "busy" || chat === "busy" || String(p.live_status || "").toLowerCase() === "busy") {
+      return "Busy";
+    }
+    return "Offline";
+  };
+
+  const liveStatusClass = (p: Astrologer) => {
+    const label = liveStatusLabel(p);
+    if (label === "Online") return "bg-green-500/10 text-green-500 border-green-500/20";
+    if (label === "Busy") return "bg-amber-500/10 text-amber-500 border-amber-500/20";
+    return "bg-slate-500/10 text-slate-400 border-slate-500/20";
+  };
+
   const toggleStatus = async (astro: Astrologer) => {
     if (userType === "agent") return;
     const newStatus = astro.status === "active" ? "inactive" : "active";
@@ -293,7 +337,8 @@ const PerformersPage = () => {
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Agency Name</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Chat / Call (per min)</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">User % / Admin %</th>
-                  <th className="py-4 px-2 font-bold uppercase text-[10px]">Status</th>
+                  <th className="py-4 px-2 font-bold uppercase text-[10px]">Live Status</th>
+                  <th className="py-4 px-2 font-bold uppercase text-[10px]">Account</th>
                   <th className="py-4 px-2 text-right font-bold uppercase text-[10px]">Action</th>
                 </tr>
               </thead>
@@ -322,6 +367,14 @@ const PerformersPage = () => {
                       </p>
                     </td>
                     <td className="py-4 px-2">
+                      <span className={`px-3 py-1 text-[10px] font-black uppercase rounded-full border tracking-widest ${liveStatusClass(p)}`}>
+                        {liveStatusLabel(p)}
+                      </span>
+                      <p className="text-[9px] text-muted-foreground mt-1">
+                        Call: {p.current_status_call || "Offline"} · Chat: {p.current_status || "Offline"}
+                      </p>
+                    </td>
+                    <td className="py-4 px-2">
                       <button
                         disabled={userType === "agent"}
                         onClick={() => toggleStatus(p)}
@@ -335,7 +388,7 @@ const PerformersPage = () => {
                     </td>
                     <td className="py-4 px-2 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <button onClick={() => { setEditAstro(p); setActiveTab(1); }} className="p-2 hover:bg-primary/10 rounded-full text-primary transition-all border border-transparent hover:border-primary/20">
+                        <button onClick={() => openEditPerformer(p)} className="p-2 hover:bg-primary/10 rounded-full text-primary transition-all border border-transparent hover:border-primary/20">
                           <Eye size={16} />
                         </button>
                         <button onClick={() => handleDelete(p.id)} className="p-2 hover:bg-red-500/10 rounded-full text-red-500 transition-all border border-transparent hover:border-red-500/20">
@@ -473,6 +526,10 @@ const PerformersPage = () => {
 
               {activeTab === 3 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Account holder name</label>
+                    <input type="text" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.bankAccountName || ''} onChange={e => setEditAstro({...editAstro, bankAccountName: e.target.value})} />
+                  </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Bank Account</label>
                     <input type="text" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.bank_account_number || ''} onChange={e => setEditAstro({...editAstro, bank_account_number: e.target.value})} />
@@ -482,7 +539,31 @@ const PerformersPage = () => {
                     <input type="text" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.ifscCode || ''} onChange={e => setEditAstro({...editAstro, ifscCode: e.target.value})} />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Verification</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">PAN</label>
+                    <input type="text" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.panCardNo || ''} onChange={e => setEditAstro({...editAstro, panCardNo: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Account type</label>
+                    <input type="text" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.accountType || ''} onChange={e => setEditAstro({...editAstro, accountType: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">UPI ID</label>
+                    <input type="text" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.upi_id || ''} onChange={e => setEditAstro({...editAstro, upi_id: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Paytm / GPay / PhonePe</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      <input type="text" placeholder="Paytm" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-xs font-bold outline-none" value={editAstro.paytm || ''} onChange={e => setEditAstro({...editAstro, paytm: e.target.value})} />
+                      <input type="text" placeholder="GPay" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-xs font-bold outline-none" value={editAstro.google_pay || ''} onChange={e => setEditAstro({...editAstro, google_pay: e.target.value})} />
+                      <input type="text" placeholder="PhonePe" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-xs font-bold outline-none" value={editAstro.phone_pay || ''} onChange={e => setEditAstro({...editAstro, phone_pay: e.target.value})} />
+                    </div>
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Bank proof URL</label>
+                    <input type="text" className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.bank_proof || ''} onChange={e => setEditAstro({...editAstro, bank_proof: e.target.value})} />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Verification badge</label>
                     <select className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm font-bold outline-none" value={editAstro.verified || ''} onChange={e => setEditAstro({...editAstro, verified: e.target.value})}>
                       <option value="1">Verified Badge ON</option>
                       <option value="0">Unverified</option>

@@ -64,13 +64,11 @@ const AudioVerification = () => {
   // NEW: Handle Reject (Hits API to update status)
   const handleReject = async (userId: number) => {
     try {
-      // Adjust this endpoint if your update URL is different
-      const res = await fetch("https://astroapi.inditechit.com/api/update_astrologer", {
-        method: "POST", // or PUT depending on your backend setup
+      const res = await fetch(`https://astroapi.inditechit.com/api/update_astrologer/${userId}`, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: userId,
-          paytm: "rejected"
+          status: "rejected",
         }),
       });
       const result = await res.json();
