@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { Users as UsersIcon, Star, IndianRupee, Eye, Trash2, X, CheckCircle, Shield, CreditCard, Save, UserPlus, Camera, Loader2 } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatCard from "@/components/shared/StatCard";
+import { HOST_LANGUAGES, joinLanguageList, parseLanguageList } from "@/constants/languages";
 
 interface Astrologer {
   id: number;
@@ -53,6 +54,15 @@ const PerformersPage = () => {
   const [agentsList, setAgentsList] = useState<any[]>([]);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const toggleEditLanguage = (name: string) => {
+    if (!editAstro) return;
+    const current = parseLanguageList(editAstro.language);
+    const next = current.includes(name)
+      ? current.filter((lang) => lang !== name)
+      : [...current, name];
+    setEditAstro({ ...editAstro, language: joinLanguageList(next) });
+  };
 
   useEffect(() => {
     fetchPerformers();
@@ -481,6 +491,31 @@ const PerformersPage = () => {
                           <option value="active">✅ Verified Active</option>
                           <option value="inactive">🚫 Blocked</option>
                         </select>
+                      </div>
+                      <div className="space-y-2 col-span-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Languages spoken</label>
+                        <div className="flex flex-wrap gap-2">
+                          {HOST_LANGUAGES.map((lang) => {
+                            const selected = parseLanguageList(editAstro.language).includes(lang.name);
+                            return (
+                              <button
+                                key={lang.code}
+                                type="button"
+                                onClick={() => toggleEditLanguage(lang.name)}
+                                className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                                  selected
+                                    ? "bg-primary text-primary-foreground border-primary"
+                                    : "bg-muted/50 text-muted-foreground border-border hover:border-primary/40"
+                                }`}
+                              >
+                                {lang.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="text-[10px] text-muted-foreground px-1">
+                          Selected: {parseLanguageList(editAstro.language).join(", ") || "None"}
+                        </p>
                       </div>
                       <div className="space-y-2 col-span-2">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Remedies Tier</label>
