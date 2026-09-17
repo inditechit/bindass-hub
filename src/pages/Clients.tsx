@@ -30,8 +30,10 @@ const Clients = () => {
       const response = await fetch("https://astroapi.inditechit.com/api/get_users");
       const json = await response.json();
       if (json.status === 200) {
-        // Filter out agents/admins, keep only basic users
-        const filtered = json.data.filter((u: UserData) => u.type === "user");
+        // Filter out agents/admins, keep only basic users; coerce null balances
+        const filtered = json.data
+          .filter((u: UserData) => u.type === "user")
+          .map((u: UserData) => ({ ...u, balance: Number(u.balance ?? 0) }));
         setClients(filtered);
       }
     } catch (error) {
