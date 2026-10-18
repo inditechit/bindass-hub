@@ -284,7 +284,9 @@ const toggleAgentStatus = async (agent: UserAPIResponse) => {
         <DialogContent className="bg-card border-border max-w-md p-6 rounded-2xl">
           <div>
             <h2 className="text-xl font-bold mb-1">Add New Agent</h2>
-            <p className="text-sm text-muted-foreground mb-6">Create a new agent profile and set their commission rate.</p>
+            <p className="text-sm text-muted-foreground mb-6">
+              Create an agency and set commission %. That % of every billed minute from their hosts is credited to the agency wallet.
+            </p>
             
             <form onSubmit={handleAddAgent} className="space-y-4">
               <div className="space-y-1">

@@ -93,15 +93,17 @@ const CommissionEngine = () => {
         <div>
           <h1 className="text-2xl font-display font-bold">Commission Split</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Per-minute chat/call: set what the <strong>performer (user)</strong> gets. Admin gets the rest.
+            Per-minute chat/call: set what the <strong>host</strong> gets. Linked agencies take their
+            commission % next; admin gets the remainder.
           </p>
         </div>
 
         <div className="glass-card p-4 flex gap-3 items-start text-sm text-muted-foreground">
           <Info className="w-4 h-4 mt-0.5 text-primary shrink-0" />
           <p>
-            Example: Chat price ₹50/min, host commission <strong>40%</strong> → host gets ₹20,
-            admin gets ₹30. This is applied live on every billed minute.
+            Example: ₹50/min, host <strong>40%</strong>, agency <strong>10%</strong> → host ₹20,
+            agency ₹5, admin ₹25. Agency % is set on the Agents page. Hosts with agency = Admin (skill 1)
+            skip the agency cut.
           </p>
         </div>
 

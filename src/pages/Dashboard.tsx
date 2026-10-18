@@ -17,6 +17,7 @@ interface Transaction {
   reason?: string;
   chat_commission?: string | number;
   call_commission?: string | number;
+  agent_commission?: string | number;
   astro_name?: string;
   user_name?: string;
 }
@@ -49,10 +50,15 @@ const Dashboard = () => {
     const fetchDashboardData = async () => {
       try {
         if (userType === "agent" && userId) {
-          const userJson = await apiGet<{ status: number; data?: any[] }>("/get_users");
-          if (userJson.status === 200 && userJson.data) {
+          const [userJson, walletJson] = await Promise.all([
+            apiGet<{ status: number; data?: any[] }>("/get_users"),
+            apiGet<{ status: number; data?: { balance?: number } }>(`/get_single_wallet/${userId}`),
+          ]);
+          if (walletJson.status === 200 && walletJson.data) {
+            setAgentBalance(parseFloat(String(walletJson.data.balance)) || 0);
+          } else if (userJson.status === 200 && userJson.data) {
             const agentData = userJson.data.find((u: any) => u.id == userId);
-            if (agentData) setAgentBalance(agentData.wallet_balance || 0);
+            if (agentData) setAgentBalance(Number(agentData.balance || agentData.wallet_balance) || 0);
           }
         } else {
           const [sessionJson, transJson, walletJson, astroJson, usersJson] = await Promise.all([
@@ -79,9 +85,14 @@ const Dashboard = () => {
           setHostNames(hosts);
 
           const users: Record<string, string> = {};
+          const agentCommissionById: Record<string, number> = {};
           if (usersJson.status === 200 && Array.isArray(usersJson.data)) {
             for (const u of usersJson.data) {
               users[String(u.id)] = u.name || `User ${u.id}`;
+              if (String(u.type).toLowerCase() === "agent") {
+                const pct = parseFloat(String(u.zodiac_sign));
+                agentCommissionById[String(u.id)] = Number.isFinite(pct) ? pct : 0;
+              }
             }
           }
           setUserNames(users);
@@ -90,10 +101,14 @@ const Dashboard = () => {
             setTransactions(
               (transJson.data || []).map((t: Transaction) => {
                 const a = byId[t.astrologer_id];
+                const skillId = String(a?.skill ?? "").split(",")[0].trim();
+                const agentPct =
+                  skillId && skillId !== "1" ? agentCommissionById[skillId] ?? 0 : 0;
                 return {
                   ...t,
                   chat_commission: a?.chat_commission,
                   call_commission: a?.call_commission,
+                  agent_commission: agentPct,
                   user_name: t.user_name || users[String(t.user_id)],
                   astro_name:
                     t.astro_name || hosts[String(t.astrologer_id)] || a?.displayname || a?.astrologer_name,
@@ -118,17 +133,21 @@ const Dashboard = () => {
 
   const totalBilled = sessionTxns.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
 
-  const { adminShare, performerShare } = sessionTxns.reduce(
+  const { adminShare, performerShare, agentShare } = sessionTxns.reduce(
     (acc, t) => {
       const type = String(t.transaction_type).toLowerCase();
       const pctField = type === "call" || type === "video" ? t.call_commission : t.chat_commission;
-      const { performerPct, adminPct } = splitFromCommission(pctField);
+      const { performerPct, agentPct, adminPct } = splitFromCommission(
+        pctField,
+        t.agent_commission
+      );
       const amt = Number(t.amount) || 0;
       acc.performerShare += (amt * performerPct) / 100;
+      acc.agentShare += (amt * agentPct) / 100;
       acc.adminShare += (amt * adminPct) / 100;
       return acc;
     },
-    { adminShare: 0, performerShare: 0 }
+    { adminShare: 0, performerShare: 0, agentShare: 0 }
   );
 
   const giftRevenue = transactions
@@ -173,8 +192,8 @@ const Dashboard = () => {
           <h1 className="text-2xl font-display font-bold">Live Dashboard</h1>
           <p className="text-sm text-muted-foreground mt-1">
             {userType === "agent"
-              ? "Your personal wallet overview"
-              : "Chat/call revenue split — admin vs hosts"}
+              ? "Your agency wallet — credited from your hosts’ sessions"
+              : "Chat/call revenue split — host / agency / admin"}
           </p>
         </div>
 
@@ -182,8 +201,8 @@ const Dashboard = () => {
           {userType === "agent" ? (
             <StatCard
               title="My Wallet Balance"
-              value={`₹${agentBalance.toLocaleString()}`}
-              subtitle="Available Funds"
+              value={`₹${agentBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+              subtitle="Agency commission from hosted sessions"
               icon={Wallet}
               glow="gold"
             />
@@ -199,7 +218,7 @@ const Dashboard = () => {
               <StatCard
                 title="Session Billed"
                 value={`₹${totalBilled.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
-                subtitle={`Admin ~₹${adminShare.toFixed(0)} · Users ~₹${performerShare.toFixed(0)}`}
+                subtitle={`Admin ~₹${adminShare.toFixed(0)} · Hosts ~₹${performerShare.toFixed(0)} · Agency ~₹${agentShare.toFixed(0)}`}
                 icon={IndianRupee}
                 glow="purple"
               />
@@ -296,8 +315,9 @@ const Dashboard = () => {
                     <tr className="border-b border-border text-muted-foreground">
                       <th className="text-left py-3 px-2 font-medium">User / Host</th>
                       <th className="text-right py-3 px-2 font-medium">Billed</th>
-                      <th className="text-right py-3 px-2 font-medium">Admin</th>
                       <th className="text-right py-3 px-2 font-medium">Host</th>
+                      <th className="text-right py-3 px-2 font-medium">Agency</th>
+                      <th className="text-right py-3 px-2 font-medium">Admin</th>
                       <th className="text-left py-3 px-2 font-medium">Type</th>
                       <th className="text-left py-3 px-2 font-medium">Status</th>
                     </tr>
@@ -308,7 +328,10 @@ const Dashboard = () => {
                       const isSession = SESSION_TYPES.has(type);
                       const pctField =
                         type === "call" || type === "video" ? t.call_commission : t.chat_commission;
-                      const { performerPct, adminPct } = splitFromCommission(pctField);
+                      const { performerPct, agentPct, adminPct } = splitFromCommission(
+                        pctField,
+                        t.agent_commission
+                      );
                       const amt = Number(t.amount) || 0;
                       return (
                         <tr key={t.id} className="border-b border-border/50 hover:bg-muted/30">
@@ -319,11 +342,18 @@ const Dashboard = () => {
                             </span>
                           </td>
                           <td className="py-3 px-2 text-right font-bold">₹{amt}</td>
-                          <td className="py-3 px-2 text-right text-warning font-bold">
-                            {isSession ? `₹${((amt * adminPct) / 100).toFixed(2)}` : "—"}
-                          </td>
                           <td className="py-3 px-2 text-right text-success font-bold">
                             {isSession ? `₹${((amt * performerPct) / 100).toFixed(2)}` : "—"}
+                          </td>
+                          <td className="py-3 px-2 text-right text-info font-bold">
+                            {isSession && agentPct > 0
+                              ? `₹${((amt * agentPct) / 100).toFixed(2)}`
+                              : isSession
+                                ? "₹0"
+                                : "—"}
+                          </td>
+                          <td className="py-3 px-2 text-right text-warning font-bold">
+                            {isSession ? `₹${((amt * adminPct) / 100).toFixed(2)}` : "—"}
                           </td>
                           <td className="py-3 px-2 text-muted-foreground capitalize text-xs">
                             {type.replace("_", " ")}
@@ -336,7 +366,7 @@ const Dashboard = () => {
                     })}
                     {transactions.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="py-6 text-center text-muted-foreground">
+                        <td colSpan={7} className="py-6 text-center text-muted-foreground">
                           No recent transactions.
                         </td>
                       </tr>
