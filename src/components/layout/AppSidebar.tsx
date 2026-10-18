@@ -5,6 +5,7 @@ import {
   Users,
   UserCog,
   MessageSquare,
+  PhoneMissed,
   CreditCard,
   Mic,
   Settings,
@@ -23,9 +24,10 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
   { label: "Agents", icon: UserCog, path: "/agents" },
-  { label: "Users", icon: Users, path: "/users" },
+  { label: "Hosts", icon: Users, path: "/users" },
   { label: "Clients", icon: Crown, path: "/clients" },
   { label: "Chat & Call Logs", icon: MessageSquare, path: "/logs" },
+  { label: "Miss Call History", icon: PhoneMissed, path: "/missed-calls" },
   { label: "Audio Verification", icon: Mic, path: "/audio-verification" },
   { label: "Recharge Tracking", icon: CreditCard, path: "/recharges" },
   { label: "Withdrawals", icon: ArrowDownToLine, path: "/withdrawals" },
@@ -68,7 +70,8 @@ const AppSidebar = () => {
   // Filter nav items based on role
   const filteredNavItems = useMemo(() => {
     if (userType === "agent") {
-      const agentAllowedPaths = ["/",  "/users"]; // agents shouldn't see leaderboard or coins
+      // Agents (host managers) can see dashboard, hosts, and miss call history
+      const agentAllowedPaths = ["/", "/users", "/missed-calls"];
       return navItems.filter((item) => agentAllowedPaths.includes(item.path));
     }
     return navItems; // Admins and others see everything
@@ -81,13 +84,13 @@ const AppSidebar = () => {
   const panelTitle = userType === "agent" ? "Agent Panel" : "Super Admin Panel";
 
   return (
-    <aside className="sidebar-gradient w-64 min-h-screen border-r border-sidebar-border flex flex-col fixed left-0 top-0 z-30">
-      <div className="p-6 border-b border-sidebar-border">
+    <aside className="sidebar-gradient w-64 h-screen max-h-dvh border-r border-sidebar-border flex flex-col fixed left-0 top-0 z-30 overflow-hidden">
+      <div className="p-6 border-b border-sidebar-border shrink-0">
         <h1 className="font-display text-xl font-bold gradient-text">Bindass Chat</h1>
         <p className="text-xs text-muted-foreground mt-1">{panelTitle}</p>
       </div>
 
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto scrollbar-thin">
+      <nav className="flex-1 min-h-0 p-3 space-y-1 overflow-y-auto overscroll-contain scrollbar-thin">
         {filteredNavItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
@@ -95,13 +98,13 @@ const AppSidebar = () => {
               key={item.path}
               to={item.path}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200",
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 shrink-0",
                 isActive
                   ? "bg-primary/15 text-primary border border-primary/20"
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )}
             >
-              <item.icon className="w-4 h-4" />
+              <item.icon className="w-4 h-4 shrink-0" />
               {item.label}
             </Link>
           );
@@ -109,7 +112,7 @@ const AppSidebar = () => {
       </nav>
 
       {/* Footer Section with Logout */}
-      <div className="p-4 border-t border-sidebar-border space-y-3">
+      <div className="p-4 border-t border-sidebar-border space-y-3 shrink-0">
         {/* Profile Card */}
         <div className="glass-card p-3 flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold overflow-hidden">

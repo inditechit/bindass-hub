@@ -43,7 +43,7 @@ const CommissionEngine = () => {
         );
       }
     } catch {
-      toast.error("Failed to load performers");
+      toast.error("Failed to load hosts");
     } finally {
       setLoading(false);
     }
@@ -100,7 +100,7 @@ const CommissionEngine = () => {
         <div className="glass-card p-4 flex gap-3 items-start text-sm text-muted-foreground">
           <Info className="w-4 h-4 mt-0.5 text-primary shrink-0" />
           <p>
-            Example: Chat price ₹50/min, performer commission <strong>40%</strong> → performer gets ₹20,
+            Example: Chat price ₹50/min, host commission <strong>40%</strong> → host gets ₹20,
             admin gets ₹30. This is applied live on every billed minute.
           </p>
         </div>
@@ -113,7 +113,7 @@ const CommissionEngine = () => {
             </h3>
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="bg-muted/30 rounded-lg p-3">
-                <p className="text-[10px] text-muted-foreground">Performer</p>
+                <p className="text-[10px] text-muted-foreground">Host</p>
                 <p className="text-lg font-bold text-success">{averages.chat.toFixed(0)}%</p>
               </div>
               <div className="bg-muted/30 rounded-lg p-3">
@@ -129,7 +129,7 @@ const CommissionEngine = () => {
             </h3>
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="bg-muted/30 rounded-lg p-3">
-                <p className="text-[10px] text-muted-foreground">Performer</p>
+                <p className="text-[10px] text-muted-foreground">Host</p>
                 <p className="text-lg font-bold text-success">{averages.call.toFixed(0)}%</p>
               </div>
               <div className="bg-muted/30 rounded-lg p-3">
@@ -149,12 +149,12 @@ const CommissionEngine = () => {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground text-left">
-                  <th className="py-3 px-2">Performer</th>
+                  <th className="py-3 px-2">Host</th>
                   <th className="py-3 px-2">Chat ₹/m</th>
-                  <th className="py-3 px-2">Chat performer %</th>
+                  <th className="py-3 px-2">Chat host %</th>
                   <th className="py-3 px-2">Admin chat %</th>
                   <th className="py-3 px-2">Call ₹/m</th>
-                  <th className="py-3 px-2">Call performer %</th>
+                  <th className="py-3 px-2">Call host %</th>
                   <th className="py-3 px-2">Admin call %</th>
                   <th className="py-3 px-2"></th>
                 </tr>

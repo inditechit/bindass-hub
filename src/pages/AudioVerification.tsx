@@ -43,7 +43,7 @@ const AudioVerification = () => {
         setPendingUsers(pending);
       }
     } catch (err) {
-      console.error("Failed to fetch astrologers", err);
+      console.error("Failed to fetch hosts", err);
     }
   };
 
@@ -87,25 +87,32 @@ const AudioVerification = () => {
 
   const handleSave = async () => {
     if (!popupUser) return;
+
+    // Host OTP login matches last 10 digits — reject empty / invalid phones
+    const phone = String(formData.phone || "").replace(/\D/g, "").slice(-10);
+    if (phone.length !== 10) {
+      alert("Enter a valid 10-digit phone number before approving. Hosts login with this number.");
+      return;
+    }
+
     setIsSaving(true);
 
     const payload = {
-      // Pass the ID so the backend knows to UPDATE, not just create blindly
-      id: popupUser.id, 
+      id: popupUser.id,
       displayname: formData.displayname,
-      astrologer_name: formData.displayname,
-      phone: formData.phone,
-      exp: 0,
-      skill: "1",
-      spirituality: "1",
-      status: formData.status,
+      astrologer_name: formData.displayname || popupUser.astrologer_name,
+      phone,
+      status: formData.status || "active",
       chat_price_m: formData.chat_price_m,
       call_price_m: formData.call_price_m,
       chat_commission: formData.chat_commission,
       call_commission: formData.call_commission,
-      email: `user${Date.now()}@astro.com`,
-      password: "DefaultPassword123!",
-      remedies: "newhost",
+      // Keep login-ready defaults; do NOT rotate email (breaks linked identity)
+      current_status: "Online",
+      current_status_call: "Online",
+      verified: "1",
+      activate: "1",
+      force_bank_update: true,
     };
 
     try {
@@ -119,12 +126,13 @@ const AudioVerification = () => {
       if (res.ok && (result.status === 200 || result.status === 201)) {
         setStatuses(prev => ({ ...prev, [popupUser.id]: "accepted" }));
         setPopupUser(null);
-        fetchPendingAstros(); 
+        fetchPendingAstros();
+        alert(`Host approved. They can login with ${phone} (OTP).`);
       } else {
-        alert(result.message || "Failed to add user");
+        alert(result.message || "Failed to approve host");
       }
     } catch (err) {
-      alert("Error adding user");
+      alert("Error approving host");
     } finally {
       setIsSaving(false);
     }

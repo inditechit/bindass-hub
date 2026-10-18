@@ -11,6 +11,7 @@ import Agents from "./pages/Agents";
 import UsersPage from "./pages/UsersPage";
 import Clients from "./pages/Clients";
 import ChatLogs from "./pages/ChatLogs";
+import MissedCalls from "./pages/MissedCalls";
 import AudioVerification from "./pages/AudioVerification";
 import Recharges from "./pages/Recharges";
 import CommissionEngine from "./pages/CommissionEngine";
@@ -46,6 +47,7 @@ const App = () => (
             <Route path="/users" element={<UsersPage />} />
             <Route path="/clients" element={<Clients />} />
             <Route path="/logs" element={<ChatLogs />} />
+            <Route path="/missed-calls" element={<MissedCalls />} />
             <Route path="/audio-verification" element={<AudioVerification />} />
             <Route path="/recharges" element={<Recharges />} />
             <Route path="/commission" element={<CommissionEngine />} />

@@ -104,7 +104,7 @@ const Withdrawals = () => {
           <div>
             <h1 className="text-2xl font-display font-bold">Withdrawal Requests</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Review astrologer payout requests and mark bank transfers
+              Review host payout requests and mark bank transfers
             </p>
           </div>
           <select
@@ -152,7 +152,7 @@ const Withdrawals = () => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-muted-foreground text-left">
-                    <th className="py-3 px-2">Astrologer</th>
+                    <th className="py-3 px-2">Host</th>
                     <th className="py-3 px-2 text-right">Amount (₹)</th>
                     <th className="py-3 px-2">Status</th>
                     <th className="py-3 px-2">Date</th>

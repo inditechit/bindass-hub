@@ -26,6 +26,8 @@ const SESSION_TYPES = new Set(["chat", "call", "video"]);
 const Dashboard = () => {
   const [sessions, setSessions] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
+  const [hostNames, setHostNames] = useState<Record<string, string>>({});
   const [agentBalance, setAgentBalance] = useState<number>(0);
   const [adminWallet, setAdminWallet] = useState<number>(0);
   const [loading, setLoading] = useState(true);
@@ -53,24 +55,38 @@ const Dashboard = () => {
             if (agentData) setAgentBalance(agentData.wallet_balance || 0);
           }
         } else {
-          const [sessionJson, transJson, walletJson, astroJson] = await Promise.all([
+          const [sessionJson, transJson, walletJson, astroJson, usersJson] = await Promise.all([
             apiGet("/get_chat_session"),
             apiGet("/get_transaction"),
             apiGet("/get_single_wallet/1"),
             apiGet("/get_astrologer"),
+            apiGet("/get_users"),
           ]);
 
           if (sessionJson.status === 200) setSessions(sessionJson.data || []);
-          if (transJson.status === 200) setTransactions(transJson.data || []);
           if (walletJson.status === 200) {
             setAdminWallet(parseFloat(walletJson.data?.balance) || 0);
           }
 
-          // Attach commission % onto transactions for split estimates
-          if (astroJson.status === 200 && Array.isArray(astroJson.data) && transJson.status === 200) {
-            const byId = Object.fromEntries(
-              astroJson.data.map((a: any) => [a.id, a])
-            );
+          const hosts: Record<string, string> = {};
+          const byId: Record<string, any> = {};
+          if (astroJson.status === 200 && Array.isArray(astroJson.data)) {
+            for (const a of astroJson.data) {
+              byId[a.id] = a;
+              hosts[String(a.id)] = a.displayname || a.astrologer_name || `Host ${a.id}`;
+            }
+          }
+          setHostNames(hosts);
+
+          const users: Record<string, string> = {};
+          if (usersJson.status === 200 && Array.isArray(usersJson.data)) {
+            for (const u of usersJson.data) {
+              users[String(u.id)] = u.name || `User ${u.id}`;
+            }
+          }
+          setUserNames(users);
+
+          if (transJson.status === 200) {
             setTransactions(
               (transJson.data || []).map((t: Transaction) => {
                 const a = byId[t.astrologer_id];
@@ -78,6 +94,9 @@ const Dashboard = () => {
                   ...t,
                   chat_commission: a?.chat_commission,
                   call_commission: a?.call_commission,
+                  user_name: t.user_name || users[String(t.user_id)],
+                  astro_name:
+                    t.astro_name || hosts[String(t.astrologer_id)] || a?.displayname || a?.astrologer_name,
                 };
               })
             );
@@ -119,14 +138,29 @@ const Dashboard = () => {
   const mergedActivity = sessions.slice(0, 10).map((s) => {
     const sessionData = s.chatSession || s;
     const matchingTrans = transactions.find((t) => t.session_id === sessionData.id);
+    const uid = String(sessionData.user_id);
+    const hid = String(sessionData.astrologer_id);
     return {
       id: sessionData.id,
       userId: sessionData.user_id,
       astroId: sessionData.astrologer_id,
+      userName:
+        sessionData.user_name ||
+        s.user?.name ||
+        matchingTrans?.user_name ||
+        userNames[uid] ||
+        `User ${sessionData.user_id}`,
+      hostName:
+        sessionData.host_name ||
+        s.astrologer?.displayname ||
+        s.astrologer?.name ||
+        matchingTrans?.astro_name ||
+        hostNames[hid] ||
+        `Host ${sessionData.astrologer_id}`,
       status: sessionData.status,
       time: sessionData.created_at,
-      amount: matchingTrans?.amount || 0,
-      type: matchingTrans?.transaction_type || "N/A",
+      amount: matchingTrans?.amount || sessionData.amount_spent || 0,
+      type: matchingTrans?.transaction_type || sessionData.session_type || "N/A",
     };
   });
 
@@ -140,7 +174,7 @@ const Dashboard = () => {
           <p className="text-sm text-muted-foreground mt-1">
             {userType === "agent"
               ? "Your personal wallet overview"
-              : "Chat/call revenue split — admin vs performers"}
+              : "Chat/call revenue split — admin vs hosts"}
           </p>
         </div>
 
@@ -200,9 +234,9 @@ const Dashboard = () => {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border text-muted-foreground">
-                      <th className="text-left py-3 px-2 font-medium">Session ID</th>
-                      <th className="text-left py-3 px-2 font-medium">User ID</th>
-                      <th className="text-left py-3 px-2 font-medium">Performer ID</th>
+                      <th className="text-left py-3 px-2 font-medium">Session</th>
+                      <th className="text-left py-3 px-2 font-medium">User</th>
+                      <th className="text-left py-3 px-2 font-medium">Host</th>
                       <th className="text-left py-3 px-2 font-medium">Type</th>
                       <th className="text-left py-3 px-2 font-medium">Status</th>
                       <th className="text-right py-3 px-2 font-medium">Session Cost</th>
@@ -213,8 +247,14 @@ const Dashboard = () => {
                     {mergedActivity.map((act) => (
                       <tr key={act.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
                         <td className="py-3 px-2 font-mono text-xs">#{act.id}</td>
-                        <td className="py-3 px-2 text-foreground">Client {act.userId}</td>
-                        <td className="py-3 px-2 text-foreground">User {act.astroId}</td>
+                        <td className="py-3 px-2">
+                          <p className="font-medium text-foreground">{act.userName}</p>
+                          <p className="text-[10px] text-muted-foreground font-mono">ID {act.userId}</p>
+                        </td>
+                        <td className="py-3 px-2">
+                          <p className="font-medium text-foreground">{act.hostName}</p>
+                          <p className="text-[10px] text-muted-foreground font-mono">ID {act.astroId}</p>
+                        </td>
                         <td className="py-3 px-2 text-xs capitalize">{act.type}</td>
                         <td className="py-3 px-2">
                           <span
@@ -254,10 +294,10 @@ const Dashboard = () => {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border text-muted-foreground">
-                      <th className="text-left py-3 px-2 font-medium">User / Performer</th>
+                      <th className="text-left py-3 px-2 font-medium">User / Host</th>
                       <th className="text-right py-3 px-2 font-medium">Billed</th>
                       <th className="text-right py-3 px-2 font-medium">Admin</th>
-                      <th className="text-right py-3 px-2 font-medium">Performer</th>
+                      <th className="text-right py-3 px-2 font-medium">Host</th>
                       <th className="text-left py-3 px-2 font-medium">Type</th>
                       <th className="text-left py-3 px-2 font-medium">Status</th>
                     </tr>
@@ -275,7 +315,7 @@ const Dashboard = () => {
                           <td className="py-3 px-2 text-foreground font-medium">
                             {t.user_name || `User ${t.user_id}`}
                             <span className="block text-[10px] text-muted-foreground">
-                              {t.astro_name || `Astro ${t.astrologer_id}`}
+                              {t.astro_name || `Host ${t.astrologer_id}`}
                             </span>
                           </td>
                           <td className="py-3 px-2 text-right font-bold">₹{amt}</td>

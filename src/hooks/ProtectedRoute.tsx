@@ -17,9 +17,10 @@ export const ProtectedRoute = () => {
       const parsed = JSON.parse(stored);
       const userType = parsed?.type;
       if (userType === "agent") {
-        // agents are not allowed to access certain admin pages
+        // agents (host managers): dashboard, hosts, miss call history only
         const pathname = window.location.pathname;
-        if (pathname === "/coins" || pathname === "/leaderboard") {
+        const allowed = ["/", "/users", "/missed-calls"];
+        if (!allowed.includes(pathname)) {
           return <Navigate to="/" replace />;
         }
       }
