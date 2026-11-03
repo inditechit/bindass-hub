@@ -17,9 +17,9 @@ export const ProtectedRoute = () => {
       const parsed = JSON.parse(stored);
       const userType = parsed?.type;
       if (userType === "agent") {
-        // agents (host managers): dashboard, hosts, miss call history only
+        // agents: dashboard, hosts, miss calls, and own wallet withdraw
         const pathname = window.location.pathname;
-        const allowed = ["/", "/users", "/missed-calls"];
+        const allowed = ["/", "/users", "/missed-calls", "/my-withdraw"];
         if (!allowed.includes(pathname)) {
           return <Navigate to="/" replace />;
         }

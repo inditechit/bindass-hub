@@ -31,6 +31,7 @@ const navItems = [
   { label: "Audio Verification", icon: Mic, path: "/audio-verification" },
   { label: "Recharge Tracking", icon: CreditCard, path: "/recharges" },
   { label: "Withdrawals", icon: ArrowDownToLine, path: "/withdrawals" },
+  { label: "My Withdraw", icon: ArrowDownToLine, path: "/my-withdraw" },
   { label: "Referrals", icon: Gift, path: "/affiliates" },
   { label: "App Banners", icon: Image, path: "/banners" },
   { label: "Commission Split", icon: Percent, path: "/commission" },
@@ -70,11 +71,12 @@ const AppSidebar = () => {
   // Filter nav items based on role
   const filteredNavItems = useMemo(() => {
     if (userType === "agent") {
-      // Agents (host managers) can see dashboard, hosts, and miss call history
-      const agentAllowedPaths = ["/", "/users", "/missed-calls"];
+      // Agents: dashboard, hosts, miss calls, and own withdraw
+      const agentAllowedPaths = ["/", "/users", "/missed-calls", "/my-withdraw"];
       return navItems.filter((item) => agentAllowedPaths.includes(item.path));
     }
-    return navItems; // Admins and others see everything
+    // Admins manage the queue; hide agent self-service withdraw page
+    return navItems.filter((item) => item.path !== "/my-withdraw");
   }, [userType]);
 
   // Extract user info for the profile card

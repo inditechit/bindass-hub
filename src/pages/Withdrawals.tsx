@@ -22,9 +22,11 @@ interface WithdrawRow {
   amount_coins: number;
   amount_balance: number;
   status: WithdrawStatus;
+  requester_type?: "host" | "agent";
   admin_note?: string;
   utr?: string;
   astrologer_name?: string;
+  requester_name?: string;
   created_at: string;
   updated_at: string;
 }
@@ -104,7 +106,7 @@ const Withdrawals = () => {
           <div>
             <h1 className="text-2xl font-display font-bold">Withdrawal Requests</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Review host payout requests and mark bank transfers
+              Review host and agent payout requests and mark bank transfers
             </p>
           </div>
           <select
@@ -152,7 +154,8 @@ const Withdrawals = () => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-muted-foreground text-left">
-                    <th className="py-3 px-2">Host</th>
+                    <th className="py-3 px-2">Requester</th>
+                    <th className="py-3 px-2">Type</th>
                     <th className="py-3 px-2 text-right">Amount (₹)</th>
                     <th className="py-3 px-2">Status</th>
                     <th className="py-3 px-2">Date</th>
@@ -167,10 +170,24 @@ const Withdrawals = () => {
                         className="border-b border-border/50 hover:bg-muted/30"
                       >
                         <td className="py-3 px-2">
-                          <p className="font-medium">{r.astrologer_name || "—"}</p>
+                          <p className="font-medium">
+                            {r.requester_name || r.astrologer_name || "—"}
+                          </p>
                           <p className="text-[10px] text-muted-foreground font-mono">
                             #{r.id} · wallet {r.wallet_user_id}
                           </p>
+                        </td>
+                        <td className="py-3 px-2">
+                          <span
+                            className={cn(
+                              "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border",
+                              r.requester_type === "agent"
+                                ? "bg-purple-500/15 text-purple-400 border-purple-500/30"
+                                : "bg-sky-500/15 text-sky-400 border-sky-500/30"
+                            )}
+                          >
+                            {r.requester_type === "agent" ? "Agent" : "Host"}
+                          </span>
                         </td>
                         <td className="py-3 px-2 text-right font-bold text-accent">
                           ₹{(r.amount_balance || r.amount_coins).toLocaleString()}
@@ -235,7 +252,7 @@ const Withdrawals = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="py-12 text-center text-muted-foreground italic">
+                      <td colSpan={7} className="py-12 text-center text-muted-foreground italic">
                         No withdrawal requests in this filter.
                       </td>
                     </tr>

@@ -25,6 +25,7 @@ import Login from "./pages/Login";
 import { ProtectedRoute } from "./hooks/ProtectedRoute";
 import SupportTickets from "./pages/SuportTicket";
 import Withdrawals from "./pages/Withdrawals";
+import AgentWithdraw from "./pages/AgentWithdraw";
 import Affiliates from "./pages/Affiliates";
 import Banners from "./pages/Banners";
 
@@ -56,6 +57,7 @@ const App = () => (
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/support" element={<SupportTickets />} />
             <Route path="/withdrawals" element={<Withdrawals />} />
+            <Route path="/my-withdraw" element={<AgentWithdraw />} />
             <Route path="/affiliates" element={<Affiliates />} />
             <Route path="/banners" element={<Banners />} />
           </Route>

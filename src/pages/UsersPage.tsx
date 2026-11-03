@@ -3,6 +3,7 @@ import { Users as UsersIcon, Star, IndianRupee, Eye, Trash2, X, CheckCircle, Shi
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatCard from "@/components/shared/StatCard";
 import { HOST_LANGUAGES, joinLanguageList, parseLanguageList } from "@/constants/languages";
+import { HOST_BADGES, badgeLabel } from "@/constants/badges";
 import { apiGet } from "@/lib/api";
 
 interface Astrologer {
@@ -29,6 +30,7 @@ interface Astrologer {
   long_bio: string;
   verified: string;
   remedies?: string;
+  boost?: string;
   agent_id?: number | string; 
   bank_account_number?: string;
   ifscCode?: string;
@@ -150,10 +152,16 @@ const PerformersPage = () => {
   };
 
   const filteredPerformers = useMemo(() => {
-    if (userType === "agent" && userId) {
-      return performers.filter((p) => String(p.skill) === String(userId));
-    }
-    return performers;
+    const list =
+      userType === "agent" && userId
+        ? performers.filter((p) => String(p.skill) === String(userId))
+        : performers;
+    // Diamond → Gold → Silver → Bronze → New
+    const rank: Record<string, number> = { "1": 1, "2": 2, "4": 3, "3": 4, "0": 5 };
+    return [...list].sort(
+      (a, b) =>
+        (rank[String(a.boost ?? "0")] ?? 5) - (rank[String(b.boost ?? "0")] ?? 5)
+    );
   }, [performers, userType, userId]);
 
   // --- Image Upload Logic ---
@@ -216,6 +224,7 @@ const PerformersPage = () => {
       long_bio: "",
       verified: "0",
       remedies: "newhost",
+      boost: "0",
       bank_account_number: "",
       ifscCode: "",
       panCardNo: "",
@@ -407,6 +416,7 @@ const PerformersPage = () => {
               <thead>
                 <tr className="border-b border-border text-muted-foreground text-left">
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Host</th>
+                  <th className="py-4 px-2 font-bold uppercase text-[10px]">Badge</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Agency Name</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Balance</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Lifetime Earn</th>
@@ -426,6 +436,23 @@ const PerformersPage = () => {
                         <p className="font-bold text-foreground">{p.displayname || p.astrologer_name || "Unknown"}</p>
                         <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{p.skill ? String(p.skill).split(',')[0] : 'N/A'}</p>
                       </div>
+                    </td>
+                    <td className="py-4 px-2">
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide border ${
+                          String(p.boost) === "1"
+                            ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+                            : String(p.boost) === "2"
+                            ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                            : String(p.boost) === "4"
+                            ? "bg-slate-400/15 text-slate-300 border-slate-400/30"
+                            : String(p.boost) === "3"
+                            ? "bg-orange-700/15 text-orange-400 border-orange-700/30"
+                            : "bg-muted text-muted-foreground border-border"
+                        }`}
+                      >
+                        {badgeLabel(p.boost)}
+                      </span>
                     </td>
                     <td className="py-4 px-2 font-medium">{getAgentName(p.skill)}</td>
                     <td className="py-4 px-2">
@@ -593,13 +620,21 @@ const PerformersPage = () => {
                         </p>
                       </div>
                       <div className="space-y-2 col-span-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Remedies Tier</label>
-                        <select className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm outline-none font-bold" value={editAstro.remedies || ""} onChange={(e) => setEditAstro({ ...editAstro, remedies: e.target.value })}>
-                          <option value="bronze">Bronze Plan</option>
-                          <option value="silver">Silver Plan</option>
-                          <option value="gold">Gold Plan</option>
-                          <option value="pro">Pro Plan</option>
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Host Badge</label>
+                        <select
+                          className="w-full bg-muted/50 border border-border rounded-xl p-3 text-sm outline-none font-bold"
+                          value={String(editAstro.boost ?? "0")}
+                          onChange={(e) => setEditAstro({ ...editAstro, boost: e.target.value })}
+                        >
+                          {HOST_BADGES.map((b) => (
+                            <option key={b.value} value={b.value}>
+                              {b.label}
+                            </option>
+                          ))}
                         </select>
+                        <p className="text-[10px] text-muted-foreground px-1">
+                          Diamond hosts appear first in the app; New hosts appear last.
+                        </p>
                       </div>
                     </>
                   )}

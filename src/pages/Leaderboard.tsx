@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { apiGet, splitFromCommission } from "@/lib/api";
 
+type PeriodFilter = "day" | "week" | "month" | "custom";
+
 interface HostRow {
   id: number;
   name: string;
@@ -21,6 +23,7 @@ interface HostRow {
   giftEarnings: number;
   sessions: number;
   minutes: number;
+  onlineMinutes: number;
   score: number;
   factors: {
     earningsScore: number;
@@ -28,9 +31,32 @@ interface HostRow {
     sessionsScore: number;
     ratingScore: number;
     giftsScore: number;
+    onlineScore: number;
   };
-  daily: { date: string; minutes: number; earnings: number }[];
+  daily: { date: string; minutes: number; onlineMinutes: number; earnings: number }[];
 }
+
+const toYmd = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+const rangeForPeriod = (period: PeriodFilter): { start: string; end: string } => {
+  const now = new Date();
+  const end = toYmd(now);
+  if (period === "week") {
+    const start = new Date(now);
+    start.setDate(start.getDate() - 6);
+    return { start: toYmd(start), end };
+  }
+  if (period === "month") {
+    return { start: toYmd(new Date(now.getFullYear(), now.getMonth(), 1)), end };
+  }
+  // day
+  return { start: end, end };
+};
 
 interface ClientRow {
   id: number;
@@ -72,8 +98,10 @@ const formatLoginTime = (minutes: number) => {
 };
 
 const Leaderboard = () => {
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const initialRange = rangeForPeriod("day");
+  const [period, setPeriod] = useState<PeriodFilter>("day");
+  const [startDate, setStartDate] = useState(initialRange.start);
+  const [endDate, setEndDate] = useState(initialRange.end);
   const [loading, setLoading] = useState(true);
 
   const [hostsRaw, setHostsRaw] = useState<any[]>([]);
@@ -82,14 +110,30 @@ const Leaderboard = () => {
   const [sessions, setSessions] = useState<any[]>([]);
   const [gifts, setGifts] = useState<any[]>([]);
   const [recharges, setRecharges] = useState<any[]>([]);
+  const [onlineByHost, setOnlineByHost] = useState<
+    Map<number, { minutes: number; daily: { date: string; online_minutes: number }[] }>
+  >(new Map());
 
   const [selectedHost, setSelectedHost] = useState<HostRow | null>(null);
+
+  const applyPeriod = (next: PeriodFilter) => {
+    setPeriod(next);
+    if (next === "custom") return;
+    const range = rangeForPeriod(next);
+    setStartDate(range.start);
+    setEndDate(range.end);
+  };
 
   useEffect(() => {
     const load = async () => {
       setLoading(true);
       try {
-        const [hosts, users, transactions, chatSessions, giftJson, rechargeJson] =
+        const onlineQuery =
+          period === "custom"
+            ? `/host_online_time?start=${startDate}&end=${endDate}`
+            : `/host_online_time?period=${period}`;
+
+        const [hosts, users, transactions, chatSessions, giftJson, rechargeJson, onlineJson] =
           await Promise.all([
             apiGet("/get_astrologer"),
             apiGet("/get_users"),
@@ -99,6 +143,7 @@ const Leaderboard = () => {
             apiGet("/get_all_recharges?status=all&limit=500").catch(() =>
               apiGet("/get_recharge/0").catch(() => ({ status: 404, data: [] }))
             ),
+            apiGet(onlineQuery).catch(() => ({ status: 404, data: [] })),
           ]);
 
         if (hosts.status === 200) setHostsRaw(hosts.data || []);
@@ -109,6 +154,20 @@ const Leaderboard = () => {
         if (chatSessions.status === 200) setSessions(chatSessions.data || []);
         if (giftJson.status === 200) setGifts(giftJson.data || []);
         if (rechargeJson.status === 200) setRecharges(rechargeJson.data || []);
+
+        const map = new Map<
+          number,
+          { minutes: number; daily: { date: string; online_minutes: number }[] }
+        >();
+        if (onlineJson.status === 200 && Array.isArray(onlineJson.data)) {
+          for (const row of onlineJson.data) {
+            map.set(Number(row.astrologer_id), {
+              minutes: Number(row.online_minutes) || 0,
+              daily: row.daily || [],
+            });
+          }
+        }
+        setOnlineByHost(map);
       } catch (err) {
         console.error("Leaderboard fetch failed", err);
       } finally {
@@ -116,7 +175,7 @@ const Leaderboard = () => {
       }
     };
     load();
-  }, []);
+  }, [period, startDate, endDate]);
 
   const hostLeaderboard = useMemo(() => {
     const byHost = new Map<number, HostRow>();
@@ -128,6 +187,7 @@ const Leaderboard = () => {
         chat_commission: h.chat_commission,
         call_commission: h.call_commission,
       });
+      const online = onlineByHost.get(id);
       byHost.set(id, {
         id,
         name: h.displayname || h.astrologer_name || `Host ${h.id}`,
@@ -137,6 +197,7 @@ const Leaderboard = () => {
         giftEarnings: 0,
         sessions: 0,
         minutes: 0,
+        onlineMinutes: online?.minutes || 0,
         score: 0,
         factors: {
           earningsScore: 0,
@@ -144,21 +205,39 @@ const Leaderboard = () => {
           sessionsScore: 0,
           ratingScore: 0,
           giftsScore: 0,
+          onlineScore: 0,
         },
         daily: [],
       });
     }
 
-    const dailyMap = new Map<number, Map<string, { minutes: number; earnings: number }>>();
+    const dailyMap = new Map<
+      number,
+      Map<string, { minutes: number; onlineMinutes: number; earnings: number }>
+    >();
 
-    const bumpDaily = (hostId: number, dateKey: string, mins: number, earn: number) => {
+    const bumpDaily = (
+      hostId: number,
+      dateKey: string,
+      mins: number,
+      earn: number,
+      onlineMins = 0
+    ) => {
       if (!dailyMap.has(hostId)) dailyMap.set(hostId, new Map());
       const m = dailyMap.get(hostId)!;
-      const cur = m.get(dateKey) || { minutes: 0, earnings: 0 };
+      const cur = m.get(dateKey) || { minutes: 0, onlineMinutes: 0, earnings: 0 };
       cur.minutes += mins;
+      cur.onlineMinutes += onlineMins;
       cur.earnings += earn;
       m.set(dateKey, cur);
     };
+
+    for (const [hostId, online] of onlineByHost) {
+      if (!byHost.has(hostId)) continue;
+      for (const d of online.daily || []) {
+        if (d.date) bumpDaily(hostId, d.date, 0, 0, Number(d.online_minutes) || 0);
+      }
+    }
 
     for (const t of txns) {
       const type = String(t.transaction_type || "").toLowerCase();
@@ -212,6 +291,7 @@ const Leaderboard = () => {
     const maxSess = Math.max(0, ...rows.map((r) => r.sessions));
     const maxRate = Math.max(0, ...rows.map((r) => r.rating));
     const maxGift = Math.max(0, ...rows.map((r) => r.giftEarnings));
+    const maxOnline = Math.max(0, ...rows.map((r) => r.onlineMinutes));
 
     for (const r of rows) {
       const earningsScore = norm(r.earnings, maxEarn);
@@ -219,30 +299,51 @@ const Leaderboard = () => {
       const sessionsScore = norm(r.sessions, maxSess);
       const ratingScore = norm(r.rating, maxRate || 5);
       const giftsScore = norm(r.giftEarnings, maxGift);
+      const onlineScore = norm(r.onlineMinutes, maxOnline);
 
-      // Weighted composite: earnings dominate, then time, sessions, rating, gifts
-      r.factors = { earningsScore, minutesScore, sessionsScore, ratingScore, giftsScore };
+      // Earnings 35%, talk 20%, online 15%, sessions 15%, rating 10%, gifts 5%
+      r.factors = {
+        earningsScore,
+        minutesScore,
+        sessionsScore,
+        ratingScore,
+        giftsScore,
+        onlineScore,
+      };
       r.score =
-        earningsScore * 0.4 +
-        minutesScore * 0.25 +
+        earningsScore * 0.35 +
+        minutesScore * 0.2 +
+        onlineScore * 0.15 +
         sessionsScore * 0.15 +
         ratingScore * 0.1 +
-        giftsScore * 0.1;
+        giftsScore * 0.05;
 
       const dmap = dailyMap.get(r.id);
       if (dmap) {
         r.daily = Array.from(dmap.entries())
-          .map(([date, v]) => ({ date, minutes: v.minutes, earnings: v.earnings }))
+          .map(([date, v]) => ({
+            date,
+            minutes: v.minutes,
+            onlineMinutes: v.onlineMinutes,
+            earnings: v.earnings,
+          }))
           .sort((a, b) => (a.date < b.date ? 1 : -1))
           .slice(0, 20);
       }
     }
 
     return rows
-      .filter((r) => r.earnings > 0 || r.sessions > 0 || r.giftEarnings > 0 || r.minutes > 0)
+      .filter(
+        (r) =>
+          r.earnings > 0 ||
+          r.sessions > 0 ||
+          r.giftEarnings > 0 ||
+          r.minutes > 0 ||
+          r.onlineMinutes > 0
+      )
       .sort((a, b) => b.score - a.score)
       .slice(0, 50);
-  }, [hostsRaw, txns, sessions, gifts, startDate, endDate]);
+  }, [hostsRaw, txns, sessions, gifts, startDate, endDate, onlineByHost]);
 
   const clientLeaderboard = useMemo(() => {
     const byUser = new Map<number, ClientRow>();
@@ -338,33 +439,67 @@ const Leaderboard = () => {
           <div>
             <h1 className="text-2xl font-display font-bold">Leaderboard</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Ranked by earnings, talk time, sessions, rating & gifts — not login time alone
+              Ranked by earnings, talk time, online time, sessions, rating & gifts
             </p>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="bg-muted/50 border border-border rounded-lg px-3 py-2 text-sm outline-none"
-            />
-            <span className="text-muted-foreground text-sm">to</span>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="bg-muted/50 border border-border rounded-lg px-3 py-2 text-sm outline-none"
-            />
+          <div className="flex flex-col items-stretch sm:items-end gap-2">
+            <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-xl border border-border">
+              {(
+                [
+                  { key: "day", label: "Today" },
+                  { key: "week", label: "Week" },
+                  { key: "month", label: "Month" },
+                  { key: "custom", label: "Custom" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => applyPeriod(opt.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    period === opt.key
+                      ? "bg-primary text-primary-foreground shadow"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => {
+                  setPeriod("custom");
+                  setStartDate(e.target.value);
+                }}
+                className="bg-muted/50 border border-border rounded-lg px-3 py-2 text-sm outline-none"
+              />
+              <span className="text-muted-foreground text-sm">to</span>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => {
+                  setPeriod("custom");
+                  setEndDate(e.target.value);
+                }}
+                className="bg-muted/50 border border-border rounded-lg px-3 py-2 text-sm outline-none"
+              />
+            </div>
           </div>
         </div>
 
         <div className="glass-card p-4 text-xs text-muted-foreground flex flex-wrap gap-4">
           <span className="flex items-center gap-1">
-            <IndianRupee className="w-3.5 h-3.5 text-success" /> Earnings 40%
+            <IndianRupee className="w-3.5 h-3.5 text-success" /> Earnings 35%
           </span>
           <span className="flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-primary" /> Talk time 25%
+            <Clock className="w-3.5 h-3.5 text-primary" /> Talk time 20%
+          </span>
+          <span className="flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5 text-cyan-400" /> Online time 15%
           </span>
           <span className="flex items-center gap-1">
             <MessageSquare className="w-3.5 h-3.5 text-info" /> Sessions 15%
@@ -373,7 +508,7 @@ const Leaderboard = () => {
             <Star className="w-3.5 h-3.5 text-warning" /> Rating 10%
           </span>
           <span className="flex items-center gap-1">
-            <Gift className="w-3.5 h-3.5 text-accent" /> Gifts 10%
+            <Gift className="w-3.5 h-3.5 text-accent" /> Gifts 5%
           </span>
         </div>
 
@@ -398,14 +533,15 @@ const Leaderboard = () => {
                       <th className="py-3 px-2">Host</th>
                       <th className="py-3 px-2">Score</th>
                       <th className="py-3 px-2">Earn</th>
-                      <th className="py-3 px-2">Time</th>
+                      <th className="py-3 px-2">Online</th>
+                      <th className="py-3 px-2">Talk</th>
                       <th className="py-3 px-2"></th>
                     </tr>
                   </thead>
                   <tbody>
                     {hostLeaderboard.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-10 text-center text-muted-foreground">
+                        <td colSpan={7} className="py-10 text-center text-muted-foreground">
                           No host activity in this range
                         </td>
                       </tr>
@@ -436,6 +572,9 @@ const Leaderboard = () => {
                           </td>
                           <td className="py-3 px-2 text-success font-semibold">
                             ₹{Math.round(p.earnings + p.giftEarnings).toLocaleString()}
+                          </td>
+                          <td className="py-3 px-2 text-cyan-400 font-semibold text-xs">
+                            {formatLoginTime(p.onlineMinutes)}
                           </td>
                           <td className="py-3 px-2 text-muted-foreground text-xs">
                             {formatLoginTime(p.minutes)}
@@ -535,6 +674,11 @@ const Leaderboard = () => {
                 <p className="text-[10px] text-muted-foreground">{selectedHost.factors.earningsScore.toFixed(0)}/100</p>
               </div>
               <div className="bg-muted/30 rounded-xl p-3 border border-border">
+                <p className="text-[10px] uppercase text-muted-foreground font-bold">Online time</p>
+                <p className="font-bold text-cyan-400">{formatLoginTime(selectedHost.onlineMinutes)}</p>
+                <p className="text-[10px] text-muted-foreground">{selectedHost.factors.onlineScore.toFixed(0)}/100</p>
+              </div>
+              <div className="bg-muted/30 rounded-xl p-3 border border-border">
                 <p className="text-[10px] uppercase text-muted-foreground font-bold">Talk time</p>
                 <p className="font-bold">{formatLoginTime(selectedHost.minutes)}</p>
                 <p className="text-[10px] text-muted-foreground">{selectedHost.factors.minutesScore.toFixed(0)}/100</p>
@@ -544,7 +688,7 @@ const Leaderboard = () => {
                 <p className="font-bold">{selectedHost.sessions}</p>
                 <p className="text-[10px] text-muted-foreground">{selectedHost.factors.sessionsScore.toFixed(0)}/100</p>
               </div>
-              <div className="bg-muted/30 rounded-xl p-3 border border-border">
+              <div className="bg-muted/30 rounded-xl p-3 border border-border col-span-2">
                 <p className="text-[10px] uppercase text-muted-foreground font-bold">Rating / Gifts</p>
                 <p className="font-bold flex items-center gap-1">
                   <Star className="w-3.5 h-3.5 text-warning" /> {selectedHost.rating.toFixed(1)}
@@ -559,7 +703,7 @@ const Leaderboard = () => {
 
             <div className="flex items-center gap-2 mb-2">
               <TrendingUp className="w-4 h-4 text-primary" />
-              <h3 className="font-bold text-sm">Recent activity</h3>
+              <h3 className="font-bold text-sm">Day-wise activity</h3>
             </div>
 
             {selectedHost.daily.length === 0 ? (
@@ -569,7 +713,8 @@ const Leaderboard = () => {
                 <thead>
                   <tr className="border-b border-border text-muted-foreground text-left">
                     <th className="py-2">Date</th>
-                    <th className="py-2">Talk time</th>
+                    <th className="py-2">Online</th>
+                    <th className="py-2">Talk</th>
                     <th className="py-2 text-right">Earn</th>
                   </tr>
                 </thead>
@@ -577,6 +722,7 @@ const Leaderboard = () => {
                   {selectedHost.daily.map((a) => (
                     <tr key={a.date} className="border-b border-border/40">
                       <td className="py-2">{a.date}</td>
+                      <td className="py-2 text-cyan-400">{formatLoginTime(a.onlineMinutes || 0)}</td>
                       <td className="py-2">{formatLoginTime(a.minutes)}</td>
                       <td className="py-2 text-right text-success font-medium">
                         ₹{Math.round(a.earnings).toLocaleString()}

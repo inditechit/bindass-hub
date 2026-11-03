@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
-import { IndianRupee, Users, MessageSquare, TrendingUp, History, Wallet } from "lucide-react";
+import { Link } from "react-router-dom";
+import { IndianRupee, Users, MessageSquare, TrendingUp, History, Wallet, ArrowDownToLine } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatCard from "@/components/shared/StatCard";
 import StatusBadge from "@/components/shared/StatusBadge";
@@ -199,13 +200,30 @@ const Dashboard = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {userType === "agent" ? (
-            <StatCard
-              title="My Wallet Balance"
-              value={`₹${agentBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
-              subtitle="Agency commission from hosted sessions"
-              icon={Wallet}
-              glow="gold"
-            />
+            <>
+              <StatCard
+                title="My Wallet Balance"
+                value={`₹${agentBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+                subtitle="Agency commission from hosted sessions"
+                icon={Wallet}
+                glow="gold"
+              />
+              <Link
+                to="/my-withdraw"
+                className="glass-card p-5 flex flex-col justify-between hover:border-primary/40 border border-transparent transition-all group"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                    Withdraw
+                  </p>
+                  <ArrowDownToLine className="w-4 h-4 text-primary group-hover:translate-y-0.5 transition-transform" />
+                </div>
+                <p className="text-lg font-bold mt-3 text-primary">Request payout →</p>
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  Submit a withdrawal from your agency wallet
+                </p>
+              </Link>
+            </>
           ) : (
             <>
               <StatCard
