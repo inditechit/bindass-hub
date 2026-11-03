@@ -156,11 +156,18 @@ const PerformersPage = () => {
       userType === "agent" && userId
         ? performers.filter((p) => String(p.skill) === String(userId))
         : performers;
-    // Diamond → Gold → Silver → Bronze → New
-    const rank: Record<string, number> = { "1": 1, "2": 2, "4": 3, "3": 4, "0": 5 };
+    // Pro → Diamond → Gold → Silver → Bronze → New
+    const rank: Record<string, number> = {
+      "5": 1,
+      "1": 2,
+      "2": 3,
+      "4": 4,
+      "3": 5,
+      "0": 6,
+    };
     return [...list].sort(
       (a, b) =>
-        (rank[String(a.boost ?? "0")] ?? 5) - (rank[String(b.boost ?? "0")] ?? 5)
+        (rank[String(a.boost ?? "0")] ?? 6) - (rank[String(b.boost ?? "0")] ?? 6)
     );
   }, [performers, userType, userId]);
 
@@ -421,7 +428,9 @@ const PerformersPage = () => {
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Balance</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Lifetime Earn</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Chat / Call (per min)</th>
-                  <th className="py-4 px-2 font-bold uppercase text-[10px]">User % / Admin %</th>
+                  {userType !== "agent" && (
+                    <th className="py-4 px-2 font-bold uppercase text-[10px]">User % / Admin %</th>
+                  )}
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Live Status</th>
                   <th className="py-4 px-2 font-bold uppercase text-[10px]">Account</th>
                   <th className="py-4 px-2 text-right font-bold uppercase text-[10px]">Action</th>
@@ -442,6 +451,8 @@ const PerformersPage = () => {
                         className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide border ${
                           String(p.boost) === "1"
                             ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+                            : String(p.boost) === "5"
+                            ? "bg-violet-500/15 text-violet-400 border-violet-500/30"
                             : String(p.boost) === "2"
                             ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
                             : String(p.boost) === "4"
@@ -470,14 +481,16 @@ const PerformersPage = () => {
                       <span className="mx-1 text-muted-foreground font-light">/</span>
                       <span className="text-accent font-bold">₹{p.call_price_m || 0}</span>
                     </td>
-                    <td className="py-4 px-2">
-                      <span className="bg-muted px-2 py-1 rounded-lg text-[10px] font-bold border border-border/50">
-                        Chat {p.chat_commission || 40}% · Call {p.call_commission || 40}%
-                      </span>
-                      <p className="text-[9px] text-muted-foreground mt-1">
-                        Admin {Math.max(0, 100 - (parseFloat(String(p.chat_commission)) || 40))}% / {Math.max(0, 100 - (parseFloat(String(p.call_commission)) || 40))}%
-                      </p>
-                    </td>
+                    {userType !== "agent" && (
+                      <td className="py-4 px-2">
+                        <span className="bg-muted px-2 py-1 rounded-lg text-[10px] font-bold border border-border/50">
+                          Chat {p.chat_commission || 40}% · Call {p.call_commission || 40}%
+                        </span>
+                        <p className="text-[9px] text-muted-foreground mt-1">
+                          Admin {Math.max(0, 100 - (parseFloat(String(p.chat_commission)) || 40))}% / {Math.max(0, 100 - (parseFloat(String(p.call_commission)) || 40))}%
+                        </p>
+                      </td>
+                    )}
                     <td className="py-4 px-2">
                       <span className={`px-3 py-1 text-[10px] font-black uppercase rounded-full border tracking-widest ${liveStatusClass(p)}`}>
                         {liveStatusLabel(p)}
