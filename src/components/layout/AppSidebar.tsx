@@ -60,11 +60,24 @@ const AppSidebar = () => {
   }, []);
 
   const handleLogout = () => {
-    // 1. Clear all auth data
+    const refreshToken = localStorage.getItem("astro_refresh_token");
+    const accessToken = localStorage.getItem("astro_admin_token");
+    if (refreshToken) {
+      fetch(
+        `${(import.meta as any).env?.VITE_API_BASE || "https://astroapi.inditechit.com"}/api/auth/logout`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          },
+          body: JSON.stringify({ refreshToken }),
+        }
+      ).catch(() => {});
+    }
     localStorage.removeItem("astro_admin_token");
+    localStorage.removeItem("astro_refresh_token");
     localStorage.removeItem("astro_user");
-    
-    // 2. Redirect to login page
     navigate("/login");
   };
 

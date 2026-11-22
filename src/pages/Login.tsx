@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Lock, Mail, Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { apiUrl, setAuthTokens } from "@/lib/api";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -14,7 +15,7 @@ const Login = () => {
   setIsLoading(true);
 
   try {
-    const response = await fetch("https://astroapi.inditechit.com/api/login", {
+    const response = await fetch(apiUrl("/login"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
@@ -24,14 +25,23 @@ const Login = () => {
 
     if (data.status === 200) {
       // Check if user is active
-      if (data.user.status !== "active") {
+      if (data.user?.status && data.user.status !== "active") {
         alert("Your account is inactive. Please contact admin.");
         return;
       }
 
-      // Store token/user data
-      localStorage.setItem("astro_admin_token", data.token);
-      localStorage.setItem("astro_user", JSON.stringify(data.user));
+      const type = String(data.user?.type || "").toLowerCase();
+      if (!["admin", "agent"].includes(type)) {
+        alert("This portal is for admin/agent accounts only.");
+        return;
+      }
+
+      if (!data.accessToken && !data.token) {
+        alert("Login succeeded but no auth token was returned. Update the API.");
+        return;
+      }
+
+      setAuthTokens(data);
       navigate("/");
     } else {
       alert(data.message || "Invalid credentials");

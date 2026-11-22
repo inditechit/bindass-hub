@@ -4,6 +4,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatCard from "@/components/shared/StatCard";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { apiGet, apiSend } from "@/lib/api";
 
 interface UserAPIResponse {
   id: number;
@@ -43,9 +44,8 @@ const Agents = () => {
 
   const fetchAgents = async () => {
     try {
-      const response = await fetch("https://astroapi.inditechit.com/api/get_users");
-      const json = await response.json();
-      if (json.status === 200) {
+      const json = await apiGet<{ status: number; data?: UserAPIResponse[] }>("/get_users");
+      if (json.status === 200 && json.data) {
         const agentList = json.data.filter((u: UserAPIResponse) => u.type === 'agent');
         setAgents(agentList);
       }
@@ -68,14 +68,12 @@ const toggleAgentStatus = async (agent: UserAPIResponse) => {
   const newStatus = agent.status === "active" ? "inactive" : "active";
 
   try {
-    const res = await fetch(`https://astroapi.inditechit.com/api/update_users/${agent.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: newStatus }), // sirf status
-    });
-
-    const json = await res.json();
-    if (res.ok && (json.status === 200 || json.status === 201)) {
+    const json = await apiSend<{ status?: number; message?: string }>(
+      `/update_users/${agent.id}`,
+      "PUT",
+      { status: newStatus }
+    );
+    if (json.status === 200 || json.status === 201) {
       setAgents(prev =>
         prev.map(a => (a.id === agent.id ? { ...a, status: newStatus } : a))
       );
@@ -93,21 +91,13 @@ const toggleAgentStatus = async (agent: UserAPIResponse) => {
     setIsAdding(true);
 
     try {
-      const response = await fetch("https://astroapi.inditechit.com/api/create_users", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...newAgentForm,
-          type: "agent",
-          status: "active",
-          isNewUser: 1,
-          img_url: "https://via.placeholder.com/150", 
-        }),
+      const json = await apiSend<{ status?: number; message?: string }>("/create_users", "POST", {
+        ...newAgentForm,
+        type: "agent",
+        status: "active",
+        isNewUser: 1,
+        img_url: "https://via.placeholder.com/150",
       });
-
-      const json = await response.json();
 
       if (json.status === 201 || json.status === 200) {
         setIsAddModalOpen(false);

@@ -4,7 +4,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatCard from "@/components/shared/StatCard";
 import { HOST_LANGUAGES, joinLanguageList, parseLanguageList } from "@/constants/languages";
 import { HOST_BADGES, badgeLabel } from "@/constants/badges";
-import { apiGet } from "@/lib/api";
+import { apiFetch, apiGet, apiSend } from "@/lib/api";
 
 interface Astrologer {
   id: number;
@@ -87,9 +87,8 @@ const PerformersPage = () => {
 
   const fetchAgents = async () => {
     try {
-      const res = await fetch("https://astroapi.inditechit.com/api/get_users");
-      const json = await res.json();
-      if (json.status === 200) {
+      const json = await apiGet<{ status: number; data?: any[] }>("/get_users");
+      if (json.status === 200 && json.data) {
         const agentList = json.data.filter((u: any) => u.type === "agent");
         setAgentsList(agentList);
       }
@@ -181,7 +180,7 @@ const PerformersPage = () => {
     formData.append("image", file);
 
     try {
-      const response = await fetch("https://astroapi.inditechit.com/upload/upload-image-webp", {
+      const response = await apiFetch("/upload/upload-image-webp", {
         method: "POST",
         body: formData,
       });
@@ -280,21 +279,19 @@ const PerformersPage = () => {
       delete payload.bank_proof;
     }
 
-    const endpoint = isNew 
-      ? `https://astroapi.inditechit.com/api/create_astrologer`
-      : `https://astroapi.inditechit.com/api/update_astrologer/${editAstro.id}`;
-      
+    const endpoint = isNew
+      ? `/create_astrologer`
+      : `/update_astrologer/${editAstro.id}`;
     const method = isNew ? "POST" : "PUT";
 
     try {
-      const response = await fetch(endpoint, {
-        method: method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json();
-      
-      if (response.ok || result.status === 200 || result.status === 201) {
+      const result = await apiSend<{ status?: number; message?: string }>(
+        endpoint,
+        method,
+        payload
+      );
+
+      if (result.status === 200 || result.status === 201) {
         alert(`Host ${isNew ? 'added' : 'updated'} successfully!`);
         setEditAstro(null);
         setBankDetailsLocked(false);
@@ -313,12 +310,12 @@ const PerformersPage = () => {
     if (!window.confirm("Are you sure you want to delete this host?")) return;
 
     try {
-      const response = await fetch(`https://astroapi.inditechit.com/api/delete_astrologer/${id}`, {
-        method: "DELETE",
-      });
-      const result = await response.json();
+      const result = await apiSend<{ status?: number; message?: string }>(
+        `/delete_astrologer/${id}`,
+        "DELETE"
+      );
 
-      if (response.ok || result.status === 200) {
+      if (result.status === 200) {
         alert("Host deleted successfully");
         fetchPerformers(); 
       } else {
@@ -331,8 +328,9 @@ const PerformersPage = () => {
 
   const openEditPerformer = async (performer: Astrologer) => {
     try {
-      const res = await fetch(`https://astroapi.inditechit.com/api/get_single_astrologer/${performer.id}`);
-      const json = await res.json();
+      const json = await apiGet<{ status: number; data?: Astrologer }>(
+        `/get_single_astrologer/${performer.id}`
+      );
       if (json.status === 200 && json.data) {
         const merged = { ...performer, ...json.data };
         setEditAstro(merged);
@@ -372,12 +370,12 @@ const PerformersPage = () => {
     if (userType === "agent") return;
     const newStatus = astro.status === "active" ? "inactive" : "active";
     try {
-      const response = await fetch(`https://astroapi.inditechit.com/api/update_astrologer/${astro.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...astro, status: newStatus }),
-      });
-      if (response.ok || await response.json().then(r => r.status === 200)) {
+      const result = await apiSend<{ status?: number }>(
+        `/update_astrologer/${astro.id}`,
+        "PUT",
+        { ...astro, status: newStatus }
+      );
+      if (result.status === 200 || result.status === 201) {
         fetchPerformers();
       }
     } catch (error) {

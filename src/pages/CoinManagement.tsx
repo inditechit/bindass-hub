@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { IndianRupee, User, Trash2 } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import { apiGet, apiSend } from "@/lib/api";
 
 interface CoinPackage {
   id: number;
@@ -21,8 +22,6 @@ const CoinManagement = () => {
   const [isAdding, setIsAdding] = useState(false);
   const [allUsers, setAllUsers] = useState<UserListItem[]>([]);
 
-  const API_BASE = "https://astroapi.inditechit.com/api";
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setForm((p) => ({ ...p, [name]: value }));
@@ -30,15 +29,13 @@ const CoinManagement = () => {
 
   const loadData = async () => {
     try {
-      const userRes = await fetch(`${API_BASE}/get_users`);
-      const userJson = await userRes.json();
-      if (userJson.status === 200) {
+      const userJson = await apiGet<{ status: number; data?: any[] }>("/get_users");
+      if (userJson.status === 200 && userJson.data) {
         setAllUsers(userJson.data.map((u: any) => ({ id: u.id, email: u.email })));
       }
 
-      const pkgRes = await fetch(`${API_BASE}/get_coin_packages`);
-      const pkgJson = await pkgRes.json();
-      if (pkgJson.status === 200) {
+      const pkgJson = await apiGet<{ status: number; data?: CoinPackage[] }>("/get_coin_packages");
+      if (pkgJson.status === 200 && pkgJson.data) {
         setPackages(pkgJson.data);
       }
     } catch (e) {
@@ -62,12 +59,8 @@ const CoinManagement = () => {
     };
 
     try {
-      const res = await fetch(`${API_BASE}/create_coin_package`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) {
+      const json = await apiSend<{ status?: number }>("/create_coin_package", "POST", payload);
+      if (json.status === 200 || json.status === 201 || json.status === undefined) {
         await loadData();
         setForm({ rupees: "", coins: "", user: "" });
       }
@@ -81,12 +74,8 @@ const CoinManagement = () => {
   const handleDelete = async (id: number) => {
     if (!confirm("Delete this package?")) return;
     try {
-      const res = await fetch(`${API_BASE}/delete_coin_package/${id}`, {
-        method: "DELETE",
-      });
-      if (res.ok) {
-        setPackages((p) => p.filter((pkg) => pkg.id !== id));
-      }
+      await apiSend(`/delete_coin_package/${id}`, "DELETE");
+      setPackages((p) => p.filter((pkg) => pkg.id !== id));
     } catch (err) {
       alert("Delete failed");
     }

@@ -4,6 +4,7 @@ import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatCard from "@/components/shared/StatCard";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { apiGet, apiSend } from "@/lib/api";
 
 // Define the interface based on the provided JSON structure
 interface SupportTicketResponse {
@@ -30,9 +31,8 @@ const SupportTickets = () => {
   useEffect(() => {
     const fetchTickets = async () => {
       try {
-        const response = await fetch("https://astroapi.inditechit.com/api/get_support_ticket");
-        const json = await response.json();
-        if (json.status === 200) {
+        const json = await apiGet<{ status: number; data?: SupportTicketResponse[] }>("/get_support_ticket");
+        if (json.status === 200 && json.data) {
           // Sort by newest first
           const sortedTickets = json.data.sort((a: SupportTicketResponse, b: SupportTicketResponse) => 
             new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -62,21 +62,17 @@ const SupportTickets = () => {
       // Format the current date for MySQL DATETIME format (YYYY-MM-DD HH:mm:ss)
       const currentSqlDate = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
-      // Use the update endpoint with the ticket ID in the URL
-      const response = await fetch(`https://astroapi.inditechit.com/api/update_support_ticket/${selectedTicket.id}`, {
-        method: "PUT", // Change to "PUT" if your Express router defines it as router.put()
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json, text/plain, */*"
-        },
-        body: JSON.stringify({
+      const response = await apiSend<{ status?: number }>(
+        `/update_support_ticket/${selectedTicket.id}`,
+        "PUT",
+        {
           reply: replyText,
           reply_date: currentSqlDate,
-          type: selectedTicket.type || "admin" // Keeping type context as requested
-        })
-      });
+          type: selectedTicket.type || "admin",
+        }
+      );
 
-      if (response.ok) {
+      if (response.status === 200 || response.status === 201 || response.status === undefined) {
         // Optimistically update the UI without reloading the page
         
         // Update the main table list

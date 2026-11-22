@@ -2,6 +2,7 @@ import { Mic, CheckCircle, XCircle, Save, X } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatusBadge from "@/components/shared/StatusBadge";
 import { useState, useEffect } from "react";
+import { apiGet, apiSend } from "@/lib/api";
 
 interface Astrologer {
   id: number;
@@ -36,9 +37,8 @@ const AudioVerification = () => {
 
   const fetchPendingAstros = async () => {
     try {
-      const res = await fetch("https://astroapi.inditechit.com/api/get_astrologer");
-      const json = await res.json();
-      if (json.status === 200) {
+      const json = await apiGet<{ status: number; data?: Astrologer[] }>("/get_astrologer");
+      if (json.status === 200 && json.data) {
         const pending = json.data.filter((astro: Astrologer) => astro.status === "pending");
         setPendingUsers(pending);
       }
@@ -64,16 +64,13 @@ const AudioVerification = () => {
   // NEW: Handle Reject (Hits API to update status)
   const handleReject = async (userId: number) => {
     try {
-      const res = await fetch(`https://astroapi.inditechit.com/api/update_astrologer/${userId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: "rejected",
-        }),
-      });
-      const result = await res.json();
+      const result = await apiSend<{ status?: number; message?: string }>(
+        `/update_astrologer/${userId}`,
+        "PUT",
+        { status: "rejected" }
+      );
 
-      if (res.ok && (result.status === 200 || result.status === 201)) {
+      if (result.status === 200 || result.status === 201) {
         setStatuses(prev => ({ ...prev, [userId]: "rejected" }));
         fetchPendingAstros(); // Refresh the list
       } else {
@@ -116,14 +113,13 @@ const AudioVerification = () => {
     };
 
     try {
-      const res = await fetch(`https://astroapi.inditechit.com/api/update_astrologer/${popupUser.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const result = await res.json();
+      const result = await apiSend<{ status?: number; message?: string }>(
+        `/update_astrologer/${popupUser.id}`,
+        "PUT",
+        payload
+      );
 
-      if (res.ok && (result.status === 200 || result.status === 201)) {
+      if (result.status === 200 || result.status === 201) {
         setStatuses(prev => ({ ...prev, [popupUser.id]: "accepted" }));
         setPopupUser(null);
         fetchPendingAstros();

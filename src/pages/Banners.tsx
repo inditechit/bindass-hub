@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Image, Plus, Trash2, Upload } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import { API_BASE, apiGet, apiSend } from "@/lib/api";
+import { API_BASE, apiFetch, apiGet, apiSend } from "@/lib/api";
 
 type Banner = {
   id: number;
@@ -69,7 +69,7 @@ const BannersPage = () => {
     try {
       const body = new FormData();
       body.append("image", file);
-      const res = await fetch(`${API_BASE}/upload/upload-image-webp`, {
+      const res = await apiFetch("/upload/upload-image-webp", {
         method: "POST",
         body,
       });

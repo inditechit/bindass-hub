@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { Crown, IndianRupee, Coins, Trash2, Eye, Search, X, Phone, Calendar, User, MapPin, Home } from "lucide-react";
+import { Crown, IndianRupee, Coins, Trash2, Eye, Search, X, Phone, Calendar, User, MapPin, Home, LogOut, Loader2 } from "lucide-react";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import StatCard from "@/components/shared/StatCard";
+import { apiGet, apiSend } from "@/lib/api";
+import { toast } from "sonner";
 
 interface UserData {
   id: number;
@@ -24,12 +26,12 @@ const Clients = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUser, setSelectedUser] = useState<UserData | null>(null);
+  const [forceLoggingOutId, setForceLoggingOutId] = useState<number | null>(null);
 
   const fetchData = async () => {
     try {
-      const response = await fetch("https://astroapi.inditechit.com/api/get_users");
-      const json = await response.json();
-      if (json.status === 200) {
+      const json = await apiGet<{ status: number; data?: UserData[] }>("/get_users");
+      if (json.status === 200 && json.data) {
         // Filter out agents/admins, keep only basic users; coerce null balances
         const filtered = json.data
           .filter((u: UserData) => u.type === "user")
@@ -50,10 +52,39 @@ const Clients = () => {
   const handleDelete = async (id: number) => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
     try {
-      const response = await fetch(`https://astroapi.inditechit.com/api/delete_users/${id}`, { method: "DELETE" });
-      if (response.ok) setClients(prev => prev.filter(c => c.id !== id));
+      const json = await apiSend<{ status?: number }>(`/delete_users/${id}`, "DELETE");
+      if (json.status === 200 || json.status === undefined) {
+        setClients((prev) => prev.filter((c) => c.id !== id));
+      }
     } catch (error) { 
       alert("Delete failed"); 
+    }
+  };
+
+  const handleForceLogout = async (id: number, name?: string) => {
+    if (
+      !window.confirm(
+        `Force logout ${name || `user #${id}`}? They will need to sign in again.`
+      )
+    ) {
+      return;
+    }
+    setForceLoggingOutId(id);
+    try {
+      const json = await apiSend<{ status: number; message?: string }>(
+        `/app/force-logout/${id}`,
+        "POST"
+      );
+      if (json.status === 200) {
+        toast.success(json.message || "User force logged out");
+      } else {
+        toast.error(json.message || "Force logout failed");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Force logout failed");
+    } finally {
+      setForceLoggingOutId(null);
     }
   };
 
@@ -153,7 +184,25 @@ const Clients = () => {
                     </td>
                     <td className="py-3 px-2 text-right">
                       <div className="flex justify-end gap-1">
-                        <button onClick={() => setSelectedUser(c)} className="p-2 text-primary hover:bg-primary/10 rounded-full transition-colors"><Eye size={16} /></button>
+                        <button
+                          onClick={() => setSelectedUser(c)}
+                          title="View"
+                          className="p-2 text-primary hover:bg-primary/10 rounded-full transition-colors"
+                        >
+                          <Eye size={16} />
+                        </button>
+                        <button
+                          onClick={() => handleForceLogout(c.id, c.name)}
+                          disabled={forceLoggingOutId === c.id}
+                          title="Force logout"
+                          className="p-2 text-amber-500 hover:bg-amber-500/10 rounded-full transition-colors disabled:opacity-50"
+                        >
+                          {forceLoggingOutId === c.id ? (
+                            <Loader2 size={16} className="animate-spin" />
+                          ) : (
+                            <LogOut size={16} />
+                          )}
+                        </button>
                         <button onClick={() => handleDelete(c.id)} className="p-2 text-destructive hover:bg-destructive/10 rounded-full transition-colors"><Trash2 size={16} /></button>
                       </div>
                     </td>
@@ -264,6 +313,19 @@ const Clients = () => {
                     <p>Status: <span className={`uppercase font-bold ${selectedUser.status === 'active' ? 'text-green-500' : 'text-yellow-500'}`}>{selectedUser.status}</span></p>
                   </div>
                 </div>
+
+                <button
+                  onClick={() => handleForceLogout(selectedUser.id, selectedUser.name)}
+                  disabled={forceLoggingOutId === selectedUser.id}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-amber-500/40 text-amber-600 text-sm font-medium hover:bg-amber-500/10 disabled:opacity-50"
+                >
+                  {forceLoggingOutId === selectedUser.id ? (
+                    <Loader2 size={16} className="animate-spin" />
+                  ) : (
+                    <LogOut size={16} />
+                  )}
+                  Force logout this user
+                </button>
               </div>
             </div>
           </div>
