@@ -104,6 +104,9 @@ const AudioVerification = () => {
       call_price_m: formData.call_price_m,
       chat_commission: formData.chat_commission,
       call_commission: formData.call_commission,
+      // skill = agency user id; 1 = platform direct host (not an admin account)
+      skill: "1",
+      spirituality: "1",
       // Keep login-ready defaults; do NOT rotate email (breaks linked identity)
       current_status: "Online",
       current_status_call: "Online",

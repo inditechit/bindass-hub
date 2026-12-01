@@ -84,8 +84,8 @@ const AppSidebar = () => {
   // Filter nav items based on role
   const filteredNavItems = useMemo(() => {
     if (userType === "agent") {
-      // Agents: dashboard, hosts, miss calls, and own withdraw
-      const agentAllowedPaths = ["/", "/users", "/missed-calls", "/my-withdraw"];
+      // Agents: dashboard, hosts, and own withdraw (no miss-call history)
+      const agentAllowedPaths = ["/", "/users", "/my-withdraw"];
       return navItems.filter((item) => agentAllowedPaths.includes(item.path));
     }
     // Admins manage the queue; hide agent self-service withdraw page

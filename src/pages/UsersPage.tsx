@@ -97,10 +97,12 @@ const PerformersPage = () => {
     }
   };
 
+  /** astrologers.skill = linked agency user id; 1 = platform-hosted (no agency cut) — not "admin role". */
   const getAgentName = (agentId: string | number) => {
-    if (Number(agentId) === 1) return "Admin";
-    const agent = agentsList.find(a => a.id === Number(agentId));
-    return agent ? agent.name : "Unknown Agent";
+    if (!agentId && agentId !== 0) return "Unassigned";
+    if (Number(agentId) === 1) return "Platform (direct)";
+    const agent = agentsList.find((a) => a.id === Number(agentId));
+    return agent ? agent.name : "Unknown agency";
   };
 
   const { userType, userId } = useMemo(() => {
@@ -214,8 +216,8 @@ const PerformersPage = () => {
       email: "",
       password: "DefaultPassword123!", 
       img_url: "https://static.vecteezy.com/system/resources/previews/032/176/125/non_2x/business-avatar-profile-black-icon-woman-of-user-flat-symbol-in-trendy-filled-style-isolated-on-female-profile-people-diverse-face-for-social-network-or-web-vector.jpg",
-      skill: String(userId), 
-      spirituality: String(userId),
+      skill: userType === "agent" && userId ? String(userId) : "1",
+      spirituality: userType === "agent" && userId ? String(userId) : "1",
       language: "Hindi, English",
       chat_price_m: "0",
       call_price_m: "0",
@@ -258,10 +260,13 @@ const PerformersPage = () => {
       ...editAstro,
       astrologer_name: editAstro.astrologer_name || editAstro.displayname,
       email: editAstro.email || `user${Date.now()}@astro.com`,
-      skill: String(userId),
-      spirituality: String(userId),
       status: userType === "agent" ? "pending" : editAstro.status,
     };
+    if (isNew) {
+      const agencyId = userType === "agent" && userId ? String(userId) : "1";
+      payload.skill = agencyId;
+      payload.spirituality = agencyId;
+    }
 
     // Admin can always change bank details; hosts/agents cannot overwrite once set
     if (isAdmin) {
@@ -441,7 +446,7 @@ const PerformersPage = () => {
                       <img src={p.img_url || "https://static.vecteezy.com/system/resources/previews/032/176/125/non_2x/business-avatar-profile-black-icon-woman-of-user-flat-symbol-in-trendy-filled-style-isolated-on-female-profile-people-diverse-face-for-social-network-or-web-vector.jpg"} className="w-10 h-10 rounded-full object-cover ring-2 ring-border group-hover:ring-primary/50 transition-all" alt="" />
                       <div>
                         <p className="font-bold text-foreground">{p.displayname || p.astrologer_name || "Unknown"}</p>
-                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{p.skill ? String(p.skill).split(',')[0] : 'N/A'}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{getAgentName(p.skill)}</p>
                       </div>
                     </td>
                     <td className="py-4 px-2">
